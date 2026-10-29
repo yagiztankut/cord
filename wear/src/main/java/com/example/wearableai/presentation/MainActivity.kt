@@ -69,7 +69,8 @@ enum class AssistantState {
 data class SessionChatMessage(
     val id: String = UUID.randomUUID().toString().take(8),
     val text: String,
-    val isUser: Boolean
+    val isUser: Boolean,
+    val isSaved: Boolean = false
 )
 
 @Composable
@@ -96,8 +97,7 @@ fun WearApp() {
 
     var showStatusCard by remember { mutableStateOf(false) }
     var showDetailScreen by remember { mutableStateOf(false) }
-    var detailScreenText by remember { mutableStateOf("") }
-    var isMessageSaved by remember { mutableStateOf(false) }
+    var selectedDetailMessage by remember { mutableStateOf<SessionChatMessage?>(null) }
     var ackReceivedForRequestId by remember { mutableStateOf<String?>(null) }
     var isStreamFinished by remember { mutableStateOf(false) }
 
@@ -112,7 +112,6 @@ fun WearApp() {
             currentRequestId = UUID.randomUUID().toString().take(8)
             assistantState = AssistantState.THINKING
             statusLog = "Processing..."
-            isMessageSaved = false
             isStreamFinished = false
 
             Log.d("WearSend", "sendPromptAction: reqId=$currentRequestId prompt='$prompt' node=$phoneNodeId")
@@ -144,7 +143,7 @@ fun WearApp() {
                         if (sessionMessages.isNotEmpty() && !sessionMessages.last().isUser) {
                             sessionMessages[sessionMessages.lastIndex] = sessionMessages.last().copy(text = response)
                         } else if (response.isNotBlank()) {
-                            sessionMessages.add(SessionChatMessage(text = response, isUser = false))
+                            sessionMessages.add(SessionChatMessage(id = currentRequestId, text = response, isUser = false))
                         }
                     }
                 }
@@ -158,8 +157,19 @@ fun WearApp() {
         }
     }
 
-    val toggleSaveAction: () -> Unit = {
-        if (isStreamFinished && currentRequestId.isNotBlank() && displayedRequest.isNotBlank() && responseText.isNotBlank()) {
+    val toggleSaveAction: (SessionChatMessage) -> Unit = { targetMsg ->
+        if (isStreamFinished && targetMsg.text.isNotBlank()) {
+            val msgIndex = sessionMessages.indexOfFirst { it.id == targetMsg.id }
+            val currentlySaved = targetMsg.isSaved
+            val newSavedState = !currentlySaved
+
+            if (msgIndex != -1) {
+                sessionMessages[msgIndex] = sessionMessages[msgIndex].copy(isSaved = newSavedState)
+            }
+            if (selectedDetailMessage?.id == targetMsg.id) {
+                selectedDetailMessage = selectedDetailMessage?.copy(isSaved = newSavedState)
+            }
+
             scope.launch {
                 val targetNode = phoneNodeId ?: findBestConnectedNodeId(context)
                 if (targetNode == null) {
@@ -168,14 +178,13 @@ fun WearApp() {
                     return@launch
                 }
 
-                val reqIdToProcess = currentRequestId
+                val reqIdToProcess = targetMsg.id
                 ackReceivedForRequestId = null
 
-                if (!isMessageSaved) {
-                    isMessageSaved = true
-                    val payload = "$currentRequestId||$displayedRequest||$responseText||$activeModelName"
+                if (newSavedState) {
+                    val payload = "${targetMsg.id}||$displayedRequest||${targetMsg.text}||$activeModelName"
                     val bytes = AiProtocol.encode(payload)
-                    Log.d("SaveMsg", "Sending save_message for reqId=$currentRequestId")
+                    Log.d("SaveMsg", "Sending save_message for reqId=${targetMsg.id}")
                     val sendOk = runCatching {
                         withContext(Dispatchers.IO) {
                             Wearable.getMessageClient(context)
@@ -186,7 +195,7 @@ fun WearApp() {
                     }.getOrDefault(false)
 
                     if (!sendOk) {
-                        isMessageSaved = false
+                        if (msgIndex != -1) sessionMessages[msgIndex] = sessionMessages[msgIndex].copy(isSaved = false)
                         Log.e("SaveMsg", "Failed sending save_message to $targetNode")
                         Toast.makeText(context, "Cannot reach phone", Toast.LENGTH_SHORT).show()
                         return@launch
@@ -199,15 +208,12 @@ fun WearApp() {
                         true
                     }
 
-                    if (ackResult == null && isMessageSaved) {
-                        isMessageSaved = false
-                        Log.w("SaveMsg", "Save ACK Timeout for reqId=$currentRequestId")
-                        Toast.makeText(context, "Cannot reach phone", Toast.LENGTH_SHORT).show()
+                    if (ackResult == null) {
+                        Log.w("SaveMsg", "Save ACK Timeout for reqId=${targetMsg.id}")
                     }
                 } else {
-                    isMessageSaved = false
-                    val bytes = AiProtocol.encode(currentRequestId)
-                    Log.d("SaveMsg", "Sending unsave_message for reqId=$currentRequestId")
+                    val bytes = AiProtocol.encode(targetMsg.id)
+                    Log.d("SaveMsg", "Sending unsave_message for reqId=${targetMsg.id}")
                     val sendOk = runCatching {
                         withContext(Dispatchers.IO) {
                             Wearable.getMessageClient(context)
@@ -218,7 +224,7 @@ fun WearApp() {
                     }.getOrDefault(false)
 
                     if (!sendOk) {
-                        isMessageSaved = true
+                        if (msgIndex != -1) sessionMessages[msgIndex] = sessionMessages[msgIndex].copy(isSaved = true)
                         Log.e("SaveMsg", "Failed sending unsave_message")
                         Toast.makeText(context, "Cannot reach phone", Toast.LENGTH_SHORT).show()
                         return@launch
@@ -231,10 +237,8 @@ fun WearApp() {
                         true
                     }
 
-                    if (ackResult == null && isMessageSaved) {
-                        isMessageSaved = true
-                        Log.w("SaveMsg", "Unsave ACK Timeout for reqId=$currentRequestId")
-                        Toast.makeText(context, "Cannot reach phone", Toast.LENGTH_SHORT).show()
+                    if (ackResult == null) {
+                        Log.w("SaveMsg", "Unsave ACK Timeout for reqId=${targetMsg.id}")
                     }
                 }
             }
@@ -277,7 +281,7 @@ fun WearApp() {
                                 val lastIdx = sessionMessages.lastIndex
                                 sessionMessages[lastIdx] = sessionMessages[lastIdx].copy(text = sessionMessages[lastIdx].text + chunk)
                             } else {
-                                sessionMessages.add(SessionChatMessage(text = chunk, isUser = false))
+                                sessionMessages.add(SessionChatMessage(id = currentRequestId, text = chunk, isUser = false))
                             }
                         }
                     }
@@ -302,7 +306,7 @@ fun WearApp() {
                             if (sessionMessages.isNotEmpty() && !sessionMessages.last().isUser) {
                                 sessionMessages[sessionMessages.lastIndex] = sessionMessages.last().copy(text = finalMessage)
                             } else {
-                                sessionMessages.add(SessionChatMessage(text = finalMessage, isUser = false))
+                                sessionMessages.add(SessionChatMessage(id = currentRequestId, text = finalMessage, isUser = false))
                             }
                         }
                     }
@@ -316,14 +320,13 @@ fun WearApp() {
                         val status = parts[1]
                         scope.launch(Dispatchers.Main) {
                             ackReceivedForRequestId = ackReqId
-                            if (ackReqId == currentRequestId) {
-                                if (status == "saved") {
-                                    isMessageSaved = true
-                                    Toast.makeText(context, "Saved", Toast.LENGTH_SHORT).show()
-                                } else if (status == "unsaved") {
-                                    isMessageSaved = false
-                                    Toast.makeText(context, "Unsaved", Toast.LENGTH_SHORT).show()
-                                }
+                            val targetIndex = sessionMessages.indexOfFirst { it.id == ackReqId }
+                            if (status == "saved") {
+                                if (targetIndex != -1) sessionMessages[targetIndex] = sessionMessages[targetIndex].copy(isSaved = true)
+                                Toast.makeText(context, "Saved", Toast.LENGTH_SHORT).show()
+                            } else if (status == "unsaved") {
+                                if (targetIndex != -1) sessionMessages[targetIndex] = sessionMessages[targetIndex].copy(isSaved = false)
+                                Toast.makeText(context, "Unsaved", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
@@ -342,7 +345,7 @@ fun WearApp() {
                             if (sessionMessages.isNotEmpty() && !sessionMessages.last().isUser) {
                                 sessionMessages[sessionMessages.lastIndex] = sessionMessages.last().copy(text = message)
                             } else {
-                                sessionMessages.add(SessionChatMessage(text = message, isUser = false))
+                                sessionMessages.add(SessionChatMessage(id = currentRequestId, text = message, isUser = false))
                             }
                         }
                     }
@@ -375,13 +378,12 @@ fun WearApp() {
                     .background(Color.Black),
                 contentAlignment = Alignment.Center
             ) {
-                if (showDetailScreen) {
+                if (showDetailScreen && selectedDetailMessage != null) {
                     DetailScreen(
-                        responseText = if (detailScreenText.isNotBlank()) detailScreenText else responseText,
-                        isSaved = isMessageSaved,
+                        msg = selectedDetailMessage!!,
                         isStreamFinished = isStreamFinished,
                         onBack = { showDetailScreen = false },
-                        onToggleSave = toggleSaveAction
+                        onToggleSave = { toggleSaveAction(selectedDetailMessage!!) }
                     )
                 } else {
                     MainScreenContent(
@@ -389,9 +391,7 @@ fun WearApp() {
                         hasActiveModelOnPhone = hasActiveModelOnPhone,
                         activeModelName = activeModelName,
                         sessionMessages = sessionMessages,
-                        responseText = responseText,
                         assistantState = assistantState,
-                        isSaved = isMessageSaved,
                         isStreamFinished = isStreamFinished,
                         showStatusCard = showStatusCard,
                         onToggleStatusCard = { showStatusCard = !showStatusCard },
@@ -404,8 +404,8 @@ fun WearApp() {
                                 showManualInput = true
                             }
                         },
-                        onOpenDetail = { text ->
-                            detailScreenText = text
+                        onOpenDetail = { msg ->
+                            selectedDetailMessage = msg
                             showDetailScreen = true
                         },
                         onToggleSave = toggleSaveAction
@@ -493,21 +493,19 @@ fun MainScreenContent(
     hasActiveModelOnPhone: Boolean,
     activeModelName: String,
     sessionMessages: List<SessionChatMessage>,
-    responseText: String,
     assistantState: AssistantState,
-    isSaved: Boolean,
     isStreamFinished: Boolean,
     showStatusCard: Boolean,
     onToggleStatusCard: () -> Unit,
     onMicClick: () -> Unit,
     onKeyboardClick: () -> Unit,
-    onOpenDetail: (String) -> Unit,
-    onToggleSave: () -> Unit
+    onOpenDetail: (SessionChatMessage) -> Unit,
+    onToggleSave: (SessionChatMessage) -> Unit
 ) {
     val threadScrollState = rememberScrollState()
 
     // Auto-scroll to bottom as new tokens arrive
-    LaunchedEffect(sessionMessages.size, sessionMessages.lastOrNull()?.text, responseText, assistantState) {
+    LaunchedEffect(sessionMessages.size, sessionMessages.lastOrNull()?.text, assistantState) {
         delay(20)
         threadScrollState.scrollTo(threadScrollState.maxValue)
     }
@@ -582,49 +580,12 @@ fun MainScreenContent(
                             }
                         } else {
                             // Assistant Chat Bubble (Left Aligned, Dark Grey)
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 16.dp))
-                                    .background(Color(0xFF1C1C1E))
-                                    .clickable { onOpenDetail(msg.text) }
-                                    .padding(10.dp)
-                            ) {
-                                Column {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.Top
-                                    ) {
-                                        Text(
-                                            text = msg.text,
-                                            style = TextStyle(color = Color.White, fontSize = 11.sp, lineHeight = 15.sp),
-                                            maxLines = 4,
-                                            overflow = TextOverflow.Clip,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        if (isStreamFinished) {
-                                            Icon(
-                                                imageVector = if (isSaved) Icons.Default.Star else Icons.Default.StarOutline,
-                                                contentDescription = "Favorite",
-                                                tint = if (isSaved) Color(0xFF34A853) else Color.White,
-                                                modifier = Modifier
-                                                    .size(16.dp)
-                                                    .clickable { onToggleSave() }
-                                            )
-                                        }
-                                    }
-
-                                    // Only show "Read More..." if message text is long enough to be truncated (over 80 characters)
-                                    if (msg.text.length > 80) {
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                        Text(
-                                            text = "Read More...",
-                                            style = TextStyle(color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                        )
-                                    }
-                                }
-                            }
+                            AssistantChatBubble(
+                                msg = msg,
+                                isStreamFinished = isStreamFinished,
+                                onOpenDetail = onOpenDetail,
+                                onToggleSave = onToggleSave
+                            )
                         }
                     }
 
@@ -752,20 +713,79 @@ fun MainScreenContent(
 }
 
 @Composable
+fun AssistantChatBubble(
+    msg: SessionChatMessage,
+    isStreamFinished: Boolean,
+    onOpenDetail: (SessionChatMessage) -> Unit,
+    onToggleSave: (SessionChatMessage) -> Unit
+) {
+    var hasOverflow by remember(msg.text) { mutableStateOf(false) }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp, bottomStart = 4.dp, bottomEnd = 16.dp))
+            .background(Color(0xFF1C1C1E))
+            .clickable { onOpenDetail(msg) }
+            .padding(10.dp)
+    ) {
+        Column {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.Top
+            ) {
+                Text(
+                    text = msg.text,
+                    style = TextStyle(color = Color.White, fontSize = 11.sp, lineHeight = 15.sp),
+                    maxLines = 4,
+                    overflow = TextOverflow.Clip,
+                    onTextLayout = { textLayoutResult ->
+                        if (textLayoutResult.hasVisualOverflow) {
+                            hasOverflow = true
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+                if (isStreamFinished) {
+                    Icon(
+                        imageVector = if (msg.isSaved) Icons.Default.Star else Icons.Default.StarOutline,
+                        contentDescription = "Favorite",
+                        tint = if (msg.isSaved) Color(0xFF34A853) else Color.White,
+                        modifier = Modifier
+                            .size(16.dp)
+                            .clickable { onToggleSave(msg) }
+                    )
+                }
+            }
+
+            // Only show "Read More..." if the text actually overflows the 4-line textbox
+            if (hasOverflow) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Read More...",
+                    style = TextStyle(color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun DetailScreen(
-    responseText: String,
-    isSaved: Boolean,
+    msg: SessionChatMessage,
     isStreamFinished: Boolean,
     onBack: () -> Unit,
     onToggleSave: () -> Unit
 ) {
     val scrollState = rememberScrollState()
 
+    // Increased top and side padding to ensure icons don't overflow on round Wear OS displays
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
-            .padding(top = 16.dp, bottom = 16.dp, start = 18.dp, end = 18.dp)
+            .padding(top = 28.dp, bottom = 20.dp, start = 24.dp, end = 24.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
@@ -791,16 +811,16 @@ fun DetailScreen(
                         modifier = Modifier.size(32.dp)
                     ) {
                         Icon(
-                            imageVector = if (isSaved) Icons.Default.Star else Icons.Default.StarOutline,
+                            imageVector = if (msg.isSaved) Icons.Default.Star else Icons.Default.StarOutline,
                             contentDescription = "Favorite",
-                            tint = if (isSaved) Color(0xFF34A853) else Color.White,
+                            tint = if (msg.isSaved) Color(0xFF34A853) else Color.White,
                             modifier = Modifier.size(18.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Box(
                 modifier = Modifier
@@ -809,7 +829,7 @@ fun DetailScreen(
                     .verticalScroll(scrollState)
             ) {
                 Text(
-                    text = responseText,
+                    text = msg.text,
                     style = TextStyle(color = Color.White, fontSize = 12.sp, lineHeight = 16.sp),
                     modifier = Modifier.fillMaxWidth()
                 )
