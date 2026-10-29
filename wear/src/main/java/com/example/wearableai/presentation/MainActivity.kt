@@ -127,7 +127,7 @@ fun WearApp() {
                     Log.w("WearSend", "Watchdog Timeout for reqId=$currentRequestId")
                     assistantState = AssistantState.IDLE
                     statusLog = "Time Out"
-                    Toast.makeText(context, "Telefondan cevap alınamadı", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "No response from phone", Toast.LENGTH_SHORT).show()
                 }
             }
 
@@ -164,7 +164,7 @@ fun WearApp() {
                 val targetNode = phoneNodeId ?: findBestConnectedNodeId(context)
                 if (targetNode == null) {
                     Log.e("SaveMsg", "No target node for save")
-                    Toast.makeText(context, "Telefona ulaşılamadı", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Cannot reach phone", Toast.LENGTH_SHORT).show()
                     return@launch
                 }
 
@@ -188,7 +188,7 @@ fun WearApp() {
                     if (!sendOk) {
                         isMessageSaved = false
                         Log.e("SaveMsg", "Failed sending save_message to $targetNode")
-                        Toast.makeText(context, "Telefona ulaşılamadı", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Cannot reach phone", Toast.LENGTH_SHORT).show()
                         return@launch
                     }
 
@@ -202,7 +202,7 @@ fun WearApp() {
                     if (ackResult == null && isMessageSaved) {
                         isMessageSaved = false
                         Log.w("SaveMsg", "Save ACK Timeout for reqId=$currentRequestId")
-                        Toast.makeText(context, "Telefona ulaşılamadı", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Cannot reach phone", Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     isMessageSaved = false
@@ -220,7 +220,7 @@ fun WearApp() {
                     if (!sendOk) {
                         isMessageSaved = true
                         Log.e("SaveMsg", "Failed sending unsave_message")
-                        Toast.makeText(context, "Telefona ulaşılamadı", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Cannot reach phone", Toast.LENGTH_SHORT).show()
                         return@launch
                     }
 
@@ -234,7 +234,7 @@ fun WearApp() {
                     if (ackResult == null && isMessageSaved) {
                         isMessageSaved = true
                         Log.w("SaveMsg", "Unsave ACK Timeout for reqId=$currentRequestId")
-                        Toast.makeText(context, "Telefona ulaşılamadı", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, "Cannot reach phone", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -319,10 +319,10 @@ fun WearApp() {
                             if (ackReqId == currentRequestId) {
                                 if (status == "saved") {
                                     isMessageSaved = true
-                                    Toast.makeText(context, "Kaydedildi", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Saved", Toast.LENGTH_SHORT).show()
                                 } else if (status == "unsaved") {
                                     isMessageSaved = false
-                                    Toast.makeText(context, "Kayıt Silindi", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Unsaved", Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }
@@ -607,7 +607,7 @@ fun MainScreenContent(
                                             Icon(
                                                 imageVector = if (isSaved) Icons.Default.Star else Icons.Default.StarOutline,
                                                 contentDescription = "Favorite",
-                                                tint = if (isSaved) Color(0xFFFFD700) else Color.White,
+                                                tint = if (isSaved) Color(0xFF34A853) else Color.White,
                                                 modifier = Modifier
                                                     .size(16.dp)
                                                     .clickable { onToggleSave() }
@@ -615,6 +615,7 @@ fun MainScreenContent(
                                         }
                                     }
 
+                                    // Only show "Read More..." if message text is long enough to be truncated (over 80 characters)
                                     if (msg.text.length > 80) {
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
@@ -792,7 +793,7 @@ fun DetailScreen(
                         Icon(
                             imageVector = if (isSaved) Icons.Default.Star else Icons.Default.StarOutline,
                             contentDescription = "Favorite",
-                            tint = if (isSaved) Color(0xFFFFD700) else Color.White,
+                            tint = if (isSaved) Color(0xFF34A853) else Color.White,
                             modifier = Modifier.size(18.dp)
                         )
                     }

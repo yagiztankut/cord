@@ -64,7 +64,7 @@ class MainActivity : ComponentActivity() {
             if (!isGranted) {
                 Toast.makeText(
                     this,
-                    "Bildirim izni verilmedi. Arka plan servisi çalışır ancak bildirim görünmeyebilir.",
+                    "Notification permission not granted. Background service will run but notification may not appear.",
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -107,13 +107,13 @@ class MainActivity : ComponentActivity() {
                 app.modelRepository.setSelectedModelPath(importedFile.absolutePath)
                 
                 runOnUiThread {
-                    Toast.makeText(this@MainActivity, "Yüklendi ve Aktif Edildi: ${importedFile.filename}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "Imported and Activated: ${importedFile.filename}", Toast.LENGTH_SHORT).show()
                 }
             }.onFailure { error ->
                 CrashLogger.logCrash(this@MainActivity, "Import Error", error)
                 DiagnosticTracker.log("Import Error: ${error.message}")
                 runOnUiThread {
-                    Toast.makeText(this@MainActivity, "Yükleme başarısız: ${error.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@MainActivity, "Import failed: ${error.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -129,7 +129,7 @@ class MainActivity : ComponentActivity() {
                 installer.deleteAllModels()
                 app.modelRepository.setSelectedModelPath(null)
                 runOnUiThread {
-                    Toast.makeText(this@MainActivity, "Tüm Modeller Temizlendi", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@MainActivity, "All Models Cleared", Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -163,7 +163,7 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
     val selectedModelPath by app.modelRepository.selectedModelPath.collectAsState()
     var loadedFiles by remember { mutableStateOf<List<LocalModelFile>>(emptyList()) }
 
-    var selectedTab by remember { mutableIntStateOf(0) } // 0: Neural Hub, 1: Favoriler
+    var selectedTab by remember { mutableIntStateOf(0) } // 0: Neural Hub, 1: Favorites
     var isWatchConnected by remember { mutableStateOf(false) }
     var showDiagnostics by remember { mutableStateOf(false) }
     var isServerRunning by remember { mutableStateOf(false) }
@@ -320,7 +320,7 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
                 )
             },
             bottomBar = {
-                // Navigation Bar for Tabs (Neural Hub & Favoriler)
+                // Navigation Bar for Tabs (Neural Hub & Favorites)
                 NavigationBar(
                     containerColor = Color(0xFF1C1C1E),
                     contentColor = Color.White
@@ -341,8 +341,8 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
                     NavigationBarItem(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        icon = { Icon(Icons.Default.Star, contentDescription = "Favoriler") },
-                        label = { Text("Favoriler") },
+                        icon = { Icon(Icons.Default.Star, contentDescription = "Favorites") },
+                        label = { Text("Favorites") },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Color(0xFF141414),
                             selectedTextColor = Color(0xFF34A853),
@@ -394,8 +394,8 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
                                 }
                                 Spacer(modifier = Modifier.width(14.dp))
                                 Column {
-                                    Text("Model Dosyası Yükle (.gguf)", fontWeight = FontWeight.ExtraBold, color = Color.White, fontSize = 15.sp)
-                                    Text("Cihaz hafızasından model dosyası seç", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                    Text("Import Model File (.gguf)", fontWeight = FontWeight.ExtraBold, color = Color.White, fontSize = 15.sp)
+                                    Text("Select model file from device storage", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                                 }
                             }
                         }
@@ -443,7 +443,7 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
                         }
 
                         Text(
-                            text = "Yüklenen Modeller",
+                            text = "Imported Models",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -458,7 +458,7 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Henüz yüklü model dosyası yok.\nYukarıdan bir .gguf dosyası seçin.",
+                                    text = "No imported model files yet.\nSelect a .gguf file from above.",
                                     color = Color.Gray,
                                     style = MaterialTheme.typography.bodyMedium,
                                     textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -492,7 +492,7 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
                         }
                     }
                 } else {
-                    // TAB 1: Favoriler
+                    // TAB 1: Favorites
                     FavoritesScreen()
                 }
             }
@@ -535,7 +535,7 @@ private fun LocalModelFileCard(
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "Boyut: ${modelFile.formattedSize}",
+                        text = "Size: ${modelFile.formattedSize}",
                         style = MaterialTheme.typography.labelSmall,
                         color = Color.Gray,
                         fontWeight = FontWeight.Bold
@@ -589,7 +589,7 @@ private fun LocalModelFileCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (isSelected) "Aktif Model" else "Etkinleştir",
+                            text = if (isSelected) "Active Model" else "Activate",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -609,7 +609,7 @@ private fun LocalModelFileCard(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        Icon(Icons.Default.Delete, contentDescription = "Sil", modifier = Modifier.size(18.dp))
+                        Icon(Icons.Default.Delete, contentDescription = "Delete", modifier = Modifier.size(18.dp))
                     }
                 }
             }
@@ -638,13 +638,13 @@ private fun FavoritesScreen() {
             .padding(horizontal = 18.dp, vertical = 12.dp)
     ) {
         Text(
-            text = "Favoriler",
+            text = "Favorites",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = Color.White
         )
         Text(
-            text = "${savedList.size} Kaydedilmiş Konuşma",
+            text = "${savedList.size} Saved Conversations",
             style = MaterialTheme.typography.labelSmall,
             color = Color.Gray
         )
@@ -673,7 +673,7 @@ private fun FavoritesScreen() {
                             color = Color(0xFF34A853)
                         )
                         IconButton(onClick = { selectedMessage = null }) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Geri", tint = Color.White)
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Back", tint = Color.White)
                         }
                     }
                     Text(
@@ -683,7 +683,7 @@ private fun FavoritesScreen() {
                     )
                     Spacer(modifier = Modifier.height(14.dp))
 
-                    Text("Kullanıcı Girdisi:", fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("User Input:", fontWeight = FontWeight.Bold, color = Color.White)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -700,7 +700,7 @@ private fun FavoritesScreen() {
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("Model Cevabı:", fontWeight = FontWeight.Bold, color = Color.White)
+                    Text("Model Output:", fontWeight = FontWeight.Bold, color = Color.White)
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -736,7 +736,7 @@ private fun FavoritesScreen() {
                         ) {
                             Icon(Icons.Default.Delete, contentDescription = null, tint = Color.Red)
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Sil", color = Color.Red)
+                            Text("Delete", color = Color.Red)
                         }
                     }
                 }
@@ -749,7 +749,7 @@ private fun FavoritesScreen() {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "Henüz favori yok",
+                    text = "No favorites yet",
                     color = Color.Gray,
                     style = MaterialTheme.typography.bodyLarge
                 )
@@ -772,7 +772,7 @@ private fun FavoritesScreen() {
                             modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFFFFD700))
+                            Icon(Icons.Default.Star, contentDescription = null, tint = Color(0xFF34A853))
                             Spacer(modifier = Modifier.width(14.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -793,7 +793,7 @@ private fun FavoritesScreen() {
                                 AppDatabase.getInstance(context).deleteMessageById(msg.id)
                                 refreshList()
                             }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Sil", tint = Color.Gray)
+                                Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Gray)
                             }
                         }
                     }

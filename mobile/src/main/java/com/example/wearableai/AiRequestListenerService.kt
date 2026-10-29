@@ -149,7 +149,7 @@ class AiRequestListenerService : WearableListenerService() {
                 val responseToSend = if (fullResponse.isNotBlank()) {
                     fullResponse
                 } else {
-                    "Model boş cevap döndürdü."
+                    "Model returned empty response."
                 }
 
                 withTimeout(10000) {
@@ -160,7 +160,7 @@ class AiRequestListenerService : WearableListenerService() {
                 Log.e("WATCH_TX", "LLM DataLayer execution error: ${e.message}", e)
                 CrashLogger.logCrash(this@AiRequestListenerService, "DataLayer Stream Error", e)
                 DiagnosticTracker.log("Process Error: ${e.message}")
-                val realError = "Model çalıştırılamadı: ${e.message ?: "Bilinmeyen hata"}"
+                val realError = "Model execution failed: ${e.message ?: "Unknown error"}"
                 runCatching { 
                     withTimeout(5000) { sendResponse(nodeId, realError) }
                 }
@@ -173,8 +173,8 @@ class AiRequestListenerService : WearableListenerService() {
             val nodes = Wearable.getNodeClient(applicationContext).connectedNodes.awaitValue()
             Log.d("WATCH_TX", "connectedNodes count = ${nodes.size}")
             if (nodes.isEmpty()) {
-                Log.w("WATCH", "WATCH: bağlı node yok, eşleşmeyi kontrol et")
-                DiagnosticTracker.log("WATCH: bağlı node yok, eşleşmeyi kontrol et")
+                Log.w("WATCH", "WATCH: No connected node, check pairing")
+                DiagnosticTracker.log("WATCH: No connected node, check pairing")
             } else {
                 nodes.forEach { Log.d("WATCH_TX", "Connected node: id=${it.id}, displayName=${it.displayName}, isNearby=${it.isNearby}") }
             }
@@ -190,10 +190,10 @@ class AiRequestListenerService : WearableListenerService() {
                 Wearable.getMessageClient(applicationContext)
                     .sendMessage(nodeId, path, bytes)
                     .addOnSuccessListener {
-                        Log.i("WATCH_TX", "cevap gönderildi: nodeId=$nodeId, path=$path, size=${bytes.size}")
+                        Log.i("WATCH_TX", "Response sent: nodeId=$nodeId, path=$path, size=${bytes.size}")
                     }
                     .addOnFailureListener { e ->
-                        Log.e("WATCH_TX", "cevap gönderme HATA: nodeId=$nodeId, path=$path, err=${e.message}", e)
+                        Log.e("WATCH_TX", "Error sending response: nodeId=$nodeId, path=$path, err=${e.message}", e)
                     }
                     .awaitValue()
             }.onFailure { e ->

@@ -401,7 +401,7 @@ Java_com_example_wearableai_LlamaCppManager_nativeGenerateStream(
     // Validate prompt size against context window
     if (n_tokens > wrapper->n_ctx) {
         LOGE("[LLM_NATIVE] ERROR: Prompt token count (%d) exceeds context size n_ctx (%d)", n_tokens, wrapper->n_ctx);
-        jstring jerr = env->NewStringUTF("Hata: Prompt token sayısı bağlam sınırını (n_ctx) aşıyor.");
+        jstring jerr = env->NewStringUTF("Error: Prompt token count exceeds context limit (n_ctx).");
         env->CallVoidMethod(callback, on_chunk_method, jerr);
         env->DeleteLocalRef(jerr);
         return JNI_FALSE;
@@ -535,7 +535,7 @@ Java_com_example_wearableai_LlamaCppManager_nativeGenerateStream(
     llama_perf_context_print(wrapper->ctx);
 
     if (generated_count == 0 && exit_reason != "CANCELLED") {
-        jstring jeog = env->NewStringUTF("Hata: Model ilk token'da bitirdi (EOS)");
+        jstring jeog = env->NewStringUTF("Error: Model finished at first token (EOS)");
         env->CallVoidMethod(callback, on_chunk_method, jeog);
         env->DeleteLocalRef(jeog);
     }

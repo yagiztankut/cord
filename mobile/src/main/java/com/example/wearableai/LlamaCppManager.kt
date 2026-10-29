@@ -210,7 +210,7 @@ object LlamaCppManager {
                 toastMessage = "Model: $rawMetaName (${fileMb}MB)"
                 Log.i(LOAD_TAG, "Model Loaded -> Path: ${file.absolutePath} | general.name: '$rawMetaName' | Size: ${fileMb}MB")
             } else {
-                toastMessage = "Model (Dosya Adı): ${file.name} (${fileMb}MB)"
+                toastMessage = "Model (Filename): ${file.name} (${fileMb}MB)"
                 Log.i(LOAD_TAG, "Model Loaded -> Path: ${file.absolutePath} | general.name: (none, using filename) | Size: ${fileMb}MB")
             }
 
@@ -247,8 +247,8 @@ object LlamaCppManager {
                 val err = "Model is not loaded (ptr == 0L)"
                 Log.e(TAG, "Inference Error: $err")
                 DiagnosticTracker.log("Inference Error: $err")
-                onChunk("Hata: Model yüklü değil")
-                return@withContext "Hata: Model yüklü değil"
+                onChunk("Error: Model is not loaded")
+                return@withContext "Error: Model is not loaded"
             }
 
             val preset = activeModelPreset ?: LocalModelCatalog.supportedModels.first()
@@ -292,11 +292,11 @@ object LlamaCppManager {
                 val finalResult = fullResponseBuilder.toString().trim()
                 if (finalResult.isBlank()) {
                     val ptrHex = "0x" + java.lang.Long.toHexString(ptr)
-                    val techError = "Boş çıktı: Native katman tamamlandı ancak cevap üretilmedi (Handle: $ptrHex, Status: $success)"
+                    val techError = "Empty output: Native layer completed but returned no tokens (Handle: $ptrHex, Status: $success)"
                     Log.w(TAG, techError)
                     DiagnosticTracker.log(techError)
-                    onChunk("Model boş cevap döndürdü.")
-                    return@withContext "Model boş cevap döndürdü."
+                    onChunk("Model returned empty response.")
+                    return@withContext "Model returned empty response."
                 }
 
                 PerformanceBenchmarkTracker.finishInferenceSession(context, finalResult.length)
@@ -306,7 +306,7 @@ object LlamaCppManager {
                 Log.e(TAG, "llama.cpp Inference Error: ${e.message}", e)
                 DiagnosticTracker.log("llama.cpp Inference Error: ${e.message}")
                 CrashLogger.logCrash(context, "llama.cpp Inference Error", e)
-                val errText = "llama_decode hata kodu: ${e.message}"
+                val errText = "llama_decode error code: ${e.message}"
                 onChunk(errText)
                 errText
             } finally {
