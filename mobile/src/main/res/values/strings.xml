@@ -1,0 +1,6 @@
+<resources>
+    <string name="app_name">Wearableai</string>
+    <string name="import_model">Import</string>
+    <string name="select_model">Select</string>
+    <string name="delete_model">Delete</string>
+</resources>
