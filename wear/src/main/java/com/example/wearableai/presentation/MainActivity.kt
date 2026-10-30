@@ -395,9 +395,6 @@ fun WearApp() {
                         isStreamFinished = isStreamFinished,
                         showStatusCard = showStatusCard,
                         onToggleStatusCard = { showStatusCard = !showStatusCard },
-                        onMicClick = {
-                            sendPromptAction("can you give an example?")
-                        },
                         onKeyboardClick = {
                             if (assistantState == AssistantState.IDLE) {
                                 manualInputText = ""
@@ -497,7 +494,6 @@ fun MainScreenContent(
     isStreamFinished: Boolean,
     showStatusCard: Boolean,
     onToggleStatusCard: () -> Unit,
-    onMicClick: () -> Unit,
     onKeyboardClick: () -> Unit,
     onOpenDetail: (SessionChatMessage) -> Unit,
     onToggleSave: (SessionChatMessage) -> Unit
@@ -607,46 +603,31 @@ fun MainScreenContent(
                 }
             }
 
-            // Bottom Asymmetric Blob Buttons matching Figma Exactly
-            Row(
+            // Bottom Action Bar - Single Keyboard Prompt Input Button
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 8.dp, start = 12.dp, end = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    .height(44.dp)
+                    .padding(bottom = 4.dp, start = 12.dp, end = 12.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Color(0xFF34A853))
+                    .clickable { onKeyboardClick() },
+                contentAlignment = Alignment.Center
             ) {
-                // Left Mic Button
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 16.dp, bottomStart = 32.dp, bottomEnd = 24.dp))
-                        .background(Color(0xFF34A853))
-                        .clickable { onMicClick() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Mic,
-                        contentDescription = "Voice Input",
-                        tint = Color(0xFF141414),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                // Right Keyboard Button
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(48.dp)
-                        .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 32.dp, bottomStart = 24.dp, bottomEnd = 32.dp))
-                        .background(Color(0xFF34A853))
-                        .clickable { onKeyboardClick() },
-                    contentAlignment = Alignment.Center
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.Keyboard,
-                        contentDescription = "Keyboard",
+                        contentDescription = "Keyboard Input",
                         tint = Color(0xFF141414),
-                        modifier = Modifier.size(24.dp)
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Type Prompt",
+                        style = TextStyle(color = Color(0xFF141414), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     )
                 }
             }
