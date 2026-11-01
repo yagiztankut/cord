@@ -182,8 +182,8 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
     fun updateRamMetrics() {
         runCatching {
             activityManager.getMemoryInfo(memoryInfo)
-            freeRamMb = memoryInfo.availMem / 1048576L
-            totalRamMb = memoryInfo.totalMem / 1048576L
+            freeRamMb = memoryInfo.availMem / 1000000L
+            totalRamMb = memoryInfo.totalMem / 1000000L
         }
     }
 

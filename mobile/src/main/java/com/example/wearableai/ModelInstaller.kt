@@ -15,11 +15,11 @@ data class LocalModelFile(
 ) {
     val formattedSize: String
         get() {
-            val mb = fileSizeBytes / (1024 * 1024)
-            return if (mb >= 1024) {
-                "%.2f GB".format(mb / 1024.0)
+            val mb = fileSizeBytes / 1000000.0
+            return if (mb >= 1000) {
+                "%.2f GB".format(mb / 1000.0)
             } else {
-                "$mb MB"
+                "%.0f MB".format(mb)
             }
         }
 }

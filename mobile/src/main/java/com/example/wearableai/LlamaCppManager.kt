@@ -161,16 +161,14 @@ object LlamaCppManager {
             val memoryInfo = ActivityManager.MemoryInfo()
             activityManager.getMemoryInfo(memoryInfo)
             val freeRamBytes = memoryInfo.availMem
-            val requiredRamBytes = (file.length() * 1.3).toLong()
+            val modelFileBytes = file.length()
 
-            if (!forceBypassRamCheck && requiredRamBytes > freeRamBytes) {
-                val freeMb = freeRamBytes / 1048576L
-                val reqMb = requiredRamBytes / 1048576L
-                val warn = "RAM Warning: Model requires ~${reqMb}MB RAM, but device has ${freeMb}MB free."
+            if (modelFileBytes > freeRamBytes) {
+                val freeMb = freeRamBytes / 1000000L
+                val fileMb = modelFileBytes / 1000000L
+                val warn = "RAM Notice: Model size is ${fileMb}MB, current free RAM is ${freeMb}MB. Proceeding with native loading..."
                 Log.w(TAG, warn)
                 DiagnosticTracker.log(warn)
-                setModelState(ModelState.ERROR)
-                return@withContext Result.failure(IllegalStateException("RAM_WARNING: $warn"))
             }
 
             // Unload old model via nativeFreeModel before loading new model
