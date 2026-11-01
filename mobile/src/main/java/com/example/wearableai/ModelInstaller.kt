@@ -7,6 +7,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
+
+/**
+ * Standardized byte size formatting for GGUF model files and RAM metrics.
+ * Uses decimal units (1 GB = 1000 MB = 1,000,000,000 bytes) matching Hugging Face
+ * and Android System File Manager.
+ */
+fun formatBytes(bytes: Long): String {
+    val gb = bytes / 1_000_000_000.0
+    val mb = bytes / 1_000_000.0
+    return if (gb >= 1.0) {
+        "%.2f GB".format(Locale.US, gb)
+    } else {
+        "%.0f MB".format(Locale.US, mb)
+    }
+}
 
 data class LocalModelFile(
     val filename: String,
@@ -14,14 +30,7 @@ data class LocalModelFile(
     val fileSizeBytes: Long
 ) {
     val formattedSize: String
-        get() {
-            val mb = fileSizeBytes / 1000000.0
-            return if (mb >= 1000) {
-                "%.2f GB".format(mb / 1000.0)
-            } else {
-                "%.0f MB".format(mb)
-            }
-        }
+        get() = formatBytes(fileSizeBytes)
 }
 
 class ModelInstaller(private val context: Context) {

@@ -201,15 +201,15 @@ object LlamaCppManager {
             logDiagnosticInfo(LOAD_TAG, "loadModel_success")
 
             val rawMetaName = nativeGetModelName(ptr)
-            val fileMb = file.length() / 1048576L
+            val sizeFormatted = formatBytes(file.length())
 
             val toastMessage: String
             if (rawMetaName.isNotBlank()) {
-                toastMessage = "Model: $rawMetaName (${fileMb}MB)"
-                Log.i(LOAD_TAG, "Model Loaded -> Path: ${file.absolutePath} | general.name: '$rawMetaName' | Size: ${fileMb}MB")
+                toastMessage = "Model: $rawMetaName ($sizeFormatted)"
+                Log.i(LOAD_TAG, "Model Loaded -> Path: ${file.absolutePath} | general.name: '$rawMetaName' | Size: $sizeFormatted")
             } else {
-                toastMessage = "Model (Filename): ${file.name} (${fileMb}MB)"
-                Log.i(LOAD_TAG, "Model Loaded -> Path: ${file.absolutePath} | general.name: (none, using filename) | Size: ${fileMb}MB")
+                toastMessage = "Model (Filename): ${file.name} ($sizeFormatted)"
+                Log.i(LOAD_TAG, "Model Loaded -> Path: ${file.absolutePath} | general.name: (none, using filename) | Size: $sizeFormatted")
             }
 
             Handler(Looper.getMainLooper()).post {

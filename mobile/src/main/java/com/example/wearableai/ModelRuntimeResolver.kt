@@ -37,7 +37,7 @@ class ModelRuntimeResolver(
             fileSizeBytes = modelFile.length(),
             downloadUrl = "",
             storageFileName = modelFile.name,
-            description = "Local File: ${modelFile.name} (${modelFile.length() / (1024 * 1024)} MB)",
+            description = "Local File: ${modelFile.name} (${formatBytes(modelFile.length())})",
             promptTemplate = PromptTemplate(
                 systemPrompt = "You are a concise voice assistant. Give 1 to 3 sentence answers.",
                 userPrefix = "<|im_start|>user\n",

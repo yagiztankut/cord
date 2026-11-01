@@ -176,14 +176,14 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
     // Memory metrics for Model Capacity Indicator
     val activityManager = remember { context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager }
     val memoryInfo = remember { ActivityManager.MemoryInfo() }
-    var freeRamMb by remember { mutableLongStateOf(0L) }
-    var totalRamMb by remember { mutableLongStateOf(0L) }
+    var freeRamBytes by remember { mutableLongStateOf(0L) }
+    var totalRamBytes by remember { mutableLongStateOf(0L) }
 
     fun updateRamMetrics() {
         runCatching {
             activityManager.getMemoryInfo(memoryInfo)
-            freeRamMb = memoryInfo.availMem / 1000000L
-            totalRamMb = memoryInfo.totalMem / 1000000L
+            freeRamBytes = memoryInfo.availMem
+            totalRamBytes = memoryInfo.totalMem
         }
     }
 
@@ -249,11 +249,11 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
         }
     }
 
-    // Calculate max recommended GGUF model size (~75% of free RAM)
-    val maxModelMb = (freeRamMb * 0.75).toLong()
-    val maxModelStr = if (maxModelMb >= 1024) "%.1f GB".format(maxModelMb / 1024f) else "$maxModelMb MB"
-    val freeRamStr = if (freeRamMb >= 1024) "%.1f GB".format(freeRamMb / 1024f) else "$freeRamMb MB"
-    val totalRamStr = if (totalRamMb >= 1024) "%.1f GB".format(totalRamMb / 1024f) else "$totalRamMb MB"
+    // Calculate max recommended GGUF model size (~85% of free RAM)
+    val maxModelBytes = (freeRamBytes * 0.85).toLong()
+    val maxModelStr = formatBytes(maxModelBytes)
+    val freeRamStr = formatBytes(freeRamBytes)
+    val totalRamStr = formatBytes(totalRamBytes)
 
     // Pure Flat Black Background (No Gradients, No Purple Tint)
     Box(
