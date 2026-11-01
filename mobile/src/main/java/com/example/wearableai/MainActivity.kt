@@ -1,6 +1,7 @@
 package com.example.wearableai
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -143,7 +144,8 @@ fun ModernAiTheme(content: @Composable () -> Unit) {
         secondary = Color(0xFF2E7D32),
         tertiary = Color(0xFF81C784),
         background = Color(0xFF000000),
-        surface = Color(0xFF1C1C1E),
+        surface = Color(0xFF000000),
+        surfaceTint = Color.Transparent, // Removes purple elevation tint from all Material3 components
         onSurface = Color.White
     )
     MaterialTheme(
@@ -171,6 +173,20 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
     val powerManager = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
     var isIgnoringBattery by remember { mutableStateOf(powerManager.isIgnoringBatteryOptimizations(context.packageName)) }
 
+    // Memory metrics for Model Capacity Indicator
+    val activityManager = remember { context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager }
+    val memoryInfo = remember { ActivityManager.MemoryInfo() }
+    var freeRamMb by remember { mutableLongStateOf(0L) }
+    var totalRamMb by remember { mutableLongStateOf(0L) }
+
+    fun updateRamMetrics() {
+        runCatching {
+            activityManager.getMemoryInfo(memoryInfo)
+            freeRamMb = memoryInfo.availMem / 1048576L
+            totalRamMb = memoryInfo.totalMem / 1048576L
+        }
+    }
+
     fun refreshFileList() {
         loadedFiles = installer.listModelFiles()
         // If no model is active but files exist, auto-select the first one
@@ -183,6 +199,7 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
 
     LaunchedEffect(Unit) {
         refreshFileList()
+        updateRamMetrics()
     }
 
     LaunchedEffect(selectedModelPath) {
@@ -194,8 +211,9 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
             runCatching {
                 isServerRunning = EmulatorBridge.isServerActive()
                 isIgnoringBattery = powerManager.isIgnoringBatteryOptimizations(context.packageName)
+                updateRamMetrics()
             }
-            delay(2000)
+            delay(3000)
         }
     }
 
@@ -231,14 +249,20 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
         }
     }
 
-    // Pure Flat Black Background (No Gradients)
+    // Calculate max recommended GGUF model size (~75% of free RAM)
+    val maxModelMb = (freeRamMb * 0.75).toLong()
+    val maxModelStr = if (maxModelMb >= 1024) "%.1f GB".format(maxModelMb / 1024f) else "$maxModelMb MB"
+    val freeRamStr = if (freeRamMb >= 1024) "%.1f GB".format(freeRamMb / 1024f) else "$freeRamMb MB"
+    val totalRamStr = if (totalRamMb >= 1024) "%.1f GB".format(totalRamMb / 1024f) else "$totalRamMb MB"
+
+    // Pure Flat Black Background (No Gradients, No Purple Tint)
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
     ) {
         Scaffold(
-            containerColor = Color.Transparent,
+            containerColor = Color.Black,
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {
@@ -290,8 +314,10 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = Color.Transparent,
-                        titleContentColor = Color.White
+                        containerColor = Color.Black,
+                        scrolledContainerColor = Color.Black,
+                        titleContentColor = Color.White,
+                        actionIconContentColor = Color.White
                     ),
                     actions = {
                         IconButton(
@@ -396,6 +422,49 @@ private fun ModelMarketplaceScreen(onGlobalImport: () -> Unit, onResetHub: () ->
                                 Column {
                                     Text("Import Model File (.gguf)", fontWeight = FontWeight.ExtraBold, color = Color.White, fontSize = 15.sp)
                                     Text("Select model file from device storage", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                }
+                            }
+                        }
+
+                        // Model RAM Capacity Indicator Section
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 12.dp)
+                                .clip(RoundedCornerShape(22.dp)),
+                            color = Color(0xFF1C1C1E)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 20.dp, bottomStart = 20.dp, bottomEnd = 20.dp))
+                                        .background(Color(0xFF34A853)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Default.Memory,
+                                        contentDescription = null,
+                                        tint = Color(0xFF141414),
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(14.dp))
+                                Column {
+                                    Text(
+                                        "Max Model Capacity: ~$maxModelStr",
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color.White,
+                                        fontSize = 15.sp
+                                    )
+                                    Text(
+                                        "Free RAM: $freeRamStr / Total: $totalRamStr",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = Color.Gray
+                                    )
                                 }
                             }
                         }
