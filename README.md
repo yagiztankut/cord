@@ -1,49 +1,35 @@
-# Wearableai
+# WearMind
 
-Local-first Wear OS + Android phone assistant scaffold.
+Local-first Wear OS + Android phone AI assistant.
 
 ## What it does
 
 - **Wear app (`:wear`)**
-  - Captures speech using the system recognizer
+  - Captures text input via keyboard
   - Sends text requests over the Wear OS Data Layer on `/ai/request`
-  - Listens for `/ai/response`
-  - Reads responses aloud with Text-to-Speech
+  - Listens for `/ai/stream` and `/ai/stream_end`
+  - Displays conversation thread with per-message starring
 
 - **Phone app (`:mobile`)**
   - Listens for Wear OS requests in a `WearableListenerService`
-  - Processes requests on background coroutines
+  - Runs local GGUF models via llama.cpp C++ JNI (`libllama_jni.so`) with ARM64 Neon optimizations
   - Keeps a rolling local chat history window
-  - Sends responses back to the watch on `/ai/response`
-
-## Current inference mode
-
-The phone module currently ships with a lightweight offline fallback engine so the full request/response pipeline works now.
-
-The code is structured so you can replace `OfflineFallbackEngine` with a LiteRT / ExecuTorch-backed implementation later without changing the watch app or the message paths.
+  - Streams response tokens back to the watch
 
 ## Build
 
 ```powershell
-cd C:\Users\yagiz\AndroidStudioProjects\Wearableai
 .\gradlew.bat :wear:assembleDebug :mobile:assembleDebug
-```
-
-## Test
-
-```powershell
-cd C:\Users\yagiz\AndroidStudioProjects\Wearableai
-.\gradlew.bat :mobile:testDebugUnitTest
 ```
 
 ## Local communication paths
 
 - Request: `/ai/request`
 - Response: `/ai/response`
+- Stream: `/ai/stream`
+- Stream End: `/ai/stream_end`
 
 ## Notes
 
-- The system is designed to work without cloud services.
-- The recognizer on the watch prefers offline speech recognition when the device provides it.
-- The phone-side history window is intentionally small to reduce RAM pressure.
-
+- The system is designed to work completely on-device without cloud services or internet permissions.
+- Models are loaded in memory and executed on CPU ARM Neon threads.
