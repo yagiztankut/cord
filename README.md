@@ -1,10 +1,9 @@
-# Offline Wear OS AI Assistant
+# Local LLM on a WearOS Device
+
 
 Run local GGUF language models on your Android phone and chat with them directly from your Wear OS watch—completely offline.
 
-<p align="center">
-  <img src="assets/demo.gif" width="280" alt="Current State of the App" />
-</p>
+<img width="280" height="280" alt="1794daef-6ede-4f13-a595-c8353c89bd29" src="https://github.com/user-attachments/assets/68ef0b59-cd6e-4426-9bd3-c293e1faa7de" />
 
 ## How it works
 
@@ -24,7 +23,7 @@ The watch and phone communicate directly over Bluetooth/Wi-Fi using the **Wear O
 
 - **Phone app (`:mobile`)**
   - Listens for Wear OS requests in a `WearableListenerService`
-  - Runs local GGUF models via llama.cpp C++ JNI (`libllama_jni.so`) with ARM64 Neon optimizations
+  - Runs local user-uploaded GGUF models via llama.cpp C++ JNI (`libllama_jni.so`) with ARM64 Neon optimizations
   - Keeps a rolling local chat history window
   - Streams response tokens back to the watch
 
