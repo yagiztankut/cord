@@ -123,19 +123,16 @@ class AiRequestListenerService : WearableListenerService() {
                     }
                 }
 
-                val sentenceChunker = SentenceChunker { chunkText ->
-                    sendChannel.trySend(chunkText)
-                }
-
                 val fullResponse = app.resolveLocalInferenceEngine().generateResponseStream(
                     request = requestText,
                     history = historySnapshot,
                     onChunk = { chunk ->
-                        sentenceChunker.appendToken(chunk)
+                        if (chunk.isNotEmpty()) {
+                            sendChannel.trySend(chunk)
+                        }
                     }
                 )
 
-                sentenceChunker.flush()
                 sendChannel.close()
                 senderJob.join()
 

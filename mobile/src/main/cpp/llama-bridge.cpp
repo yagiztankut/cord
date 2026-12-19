@@ -407,8 +407,8 @@ Java_com_example_wearableai_LlamaCppManager_nativeGenerateStream(
         return JNI_FALSE;
     }
 
-    // Clear memory / KV cache
-    llama_memory_clear(llama_get_memory(wrapper->ctx), true);
+    // Clear memory / KV cache metadata (do not clear memory data buffers)
+    llama_memory_clear(llama_get_memory(wrapper->ctx), false);
 
     // Prompt prefill
     auto t_prefill_start = std::chrono::high_resolution_clock::now();
