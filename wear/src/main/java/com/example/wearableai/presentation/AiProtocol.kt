@@ -12,5 +12,5 @@ object AiProtocol {
 
     fun encode(text: String): ByteArray = text.toByteArray(Charsets.UTF_8)
 
-    fun decode(bytes: ByteArray): String = String(bytes, Charsets.UTF_8).trim()
+    fun decode(bytes: ByteArray): String = String(bytes, Charsets.UTF_8)
 }
